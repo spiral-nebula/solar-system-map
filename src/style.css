@@ -144,3 +144,112 @@ body:has(.info-panel.open) .planet-nav.active{transform:translate(-50%,0)}
 .moon-facts .fact span{font-size:7.5px;line-height:1.4;letter-spacing:.8px}
 .moon-facts .fact b{font-size:10px;line-height:1.4}
 .moon-facts .fact:last-child{border-bottom:0}
+
+/* ===== Mobile (<= 650px): bottom rail, zoom controls & touch targets ===== */
+@media (max-width: 650px) {
+  /* Planet rail: pinned to the bottom, wraps into two rows so more planet tabs stay visible */
+  .planet-nav {
+    position: fixed;
+    display: flex;
+    flex-wrap: wrap;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    bottom: 64px;
+    width: min(94vw, 520px);
+    max-width: min(94vw, 520px);
+    height: auto;
+    max-height: 100px; /* two rows */
+    overflow-x: hidden;
+    overflow-y: auto;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 6px 8px;
+    z-index: 5;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .planet-nav::-webkit-scrollbar { display: none; }
+  .planet-tab {
+    flex: 0 0 auto;
+    padding: 8px 10px;
+    gap: 6px;
+    min-width: 56px;
+    border-radius: 10px;
+    border-width: 1px;
+  }
+  .planet-tab span {
+    font-size: 10px;
+    white-space: nowrap;
+    line-height: 1;
+  }
+  .planet-tab i {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--planet);
+    box-shadow: 0 0 8px rgba(0, 0, 0, 0.45);
+  }
+
+  /* Zoom controls: larger touch targets stacked on the right, sitting a bit lower than vertical center */
+  .zoom-controls {
+    position: fixed;
+    right: 10px;
+    top: 58%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 5;
+  }
+  .zoom-controls button {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    font-size: 17px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+  }
+
+  /* Tiny hint pinned to the very bottom edge */
+  .bottom-hint {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 8px;
+    font-size: 8px;
+    gap: 6px;
+    z-index: 5;
+    pointer-events: none;
+    white-space: nowrap;
+    opacity: 0.8;
+  }
+  .bottom-hint .mouse-icon { display: none; }
+
+  /* Info panel: centered in usable space, clear of header, bottom nav, and right sidebar on mobile */
+  .info-panel.open,
+  .info-panel.open:has(.stellar-facts) {
+    top: 70px;
+    bottom: 180px;
+    left: 10px;
+    right: 70px;
+    width: auto;
+    max-width: 340px;
+    margin: 0 auto;
+    max-height: calc(100dvh - 250px);
+    z-index: 10;
+  }
+  #infoPanel.open.moon-selected {
+    top: 70px;
+    bottom: 180px;
+    left: 10px;
+    right: 70px;
+    width: auto;
+    max-width: 340px;
+    margin: 0 auto;
+    max-height: calc(100dvh - 260px);
+    z-index: 10;
+  }
+}

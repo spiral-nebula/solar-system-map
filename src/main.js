@@ -80,7 +80,26 @@ function selectObject(item){const wasSelected=selectedId===item.id;if(item.kind=
 function goOverview(){buildOverview();updateInfo({id:'sun',label:'Solar System',kind:'overview'});camera.position.set(0,25,62);controls.target.set(0,0,0);focusTween=null;document.querySelector('#selectedNote').textContent='';}
 function enterSystem(id){const p=systems.find(x=>x.id===id);if(!p)return;buildPlanetView(id);updateInfo({id,label:p.name,kind:'planet'});camera.position.set(0,8.5,16);controls.target.set(0,0,0);document.querySelector('#selectedNote').textContent=`${(moonData[id]||[]).length} MAJOR MOONS SHOWN`;focusTween=null;}
 function makeNav(){const nav=document.querySelector('#planetNav');const back=document.createElement('button');back.className='planet-tab system-back';back.innerHTML='<span>← Solar System</span>';back.onclick=goOverview;nav.append(back);systems.forEach(p=>{const b=document.createElement('button');b.className='planet-tab';b.dataset.id=p.id;b.title=p.id==='sun'?'Focus on the Sun':'Select to focus; select again to open its moon system';b.innerHTML=`<i style="--planet:${p.color}"></i><span>${p.name}</span>`;b.onclick=()=>{if(p.id==='sun'){if(currentSystem)goOverview();updateInfo({id:'sun',label:'Sun',kind:'body'});setFocus(new THREE.Vector3(0,0,0),7.5);return}if(currentSystem)goOverview();if(selectedId===p.id&&camera.position.distanceTo(controls.target)<26){enterSystem(p.id);return}const target={id:p.id,label:p.name,kind:'planet'};updateInfo(target);const a=.25+(systems.indexOf(p)-1)*.79;setFocus(new THREE.Vector3(Math.cos(a)*p.distance,0,Math.sin(a)*p.distance),Math.max(3.2,p.radius*7));};nav.append(b)})}
-const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();renderer.domElement.addEventListener('pointerup',e=>{if(Math.abs(e.clientX-(renderer.domElement._downX||e.clientX))>5||Math.abs(e.clientY-(renderer.domElement._downY||e.clientY))>5)return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(clickable,true);if(hits.length){let o=hits[0].object;while(o&&!o.userData.kind)o=o.parent;if(o){selectObject(o.userData);if(o.userData.kind==='moon')showToast(`${o.userData.label} · ${o.userData.diameter} diameter`)}}});renderer.domElement.addEventListener('pointerdown',e=>{renderer.domElement._downX=e.clientX;renderer.domElement._downY=e.clientY});
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();renderer.domElement.addEventListener('pointerup',e=>{
+  // A steady tap (small movement between down/up) counts as a selection.
+  // The 12px threshold is forgiving of touch jitter so small moons stay tappable.
+  if(Math.abs(e.clientX-(renderer.domElement._downX||e.clientX))>12||Math.abs(e.clientY-(renderer.domElement._downY||e.clientY))>12)return;
+  const rect=renderer.domElement.getBoundingClientRect();
+  pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);
+  raycaster.setFromCamera(pointer,camera);
+  const hits=raycaster.intersectObjects(clickable,true);
+  let o=hits.length?hits[0].object:null;
+  if(!o&&innerWidth<=650){
+    // Rescue near-misses on small moons: pick the closest moon center to the tap.
+    const rescue=40; // screen pixels
+    let best=null,bestD=rescue*rescue;
+    const cx=(pointer.x*.5+.5)*rect.width,cy=(.5-pointer.y*.5)*rect.height;
+    for(const m of clickable){if(!m.userData.kind||m.userData.kind!=='moon')continue;const w=new THREE.Vector3();m.getWorldPosition(w);const s=w.clone().project(camera);const dx=(s.x*.5+.5)*rect.width-cx,dy=(.5-s.y*.5)*rect.height-cy,d=dx*dx+dy*dy;if(d<bestD){bestD=d;best=m;}}
+    o=best;
+  }
+  if(o){while(o&&!o.userData.kind)o=o.parent;if(o){selectObject(o.userData);if(o.userData.kind==='moon'&&innerWidth>650)showToast(`${o.userData.label} · ${o.userData.diameter} diameter`)}}
+});
+renderer.domElement.addEventListener('pointerdown',e=>{renderer.domElement._downX=e.clientX;renderer.domElement._downY=e.clientY});
 function showToast(msg){const t=document.querySelector('#toast');t.textContent=msg;t.classList.add('visible');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.classList.remove('visible'),2200)}
 document.querySelector('#homeButton').onclick=e=>{e.preventDefault();goOverview()};document.querySelector('#closeInfo').onclick=()=>document.querySelector('#infoPanel').classList.remove('open');document.querySelector('#zoomIn').onclick=()=>camera.position.addScaledVector(new THREE.Vector3().subVectors(controls.target,camera.position).normalize(),Math.max(1,camera.position.distanceTo(controls.target)*.16));document.querySelector('#zoomOut').onclick=()=>camera.position.addScaledVector(new THREE.Vector3().subVectors(camera.position,controls.target).normalize(),Math.max(1,camera.position.distanceTo(controls.target)*.18));document.querySelector('#resetView').onclick=()=>currentSystem?enterSystem(currentSystem):goOverview();
 document.addEventListener('keydown',e=>{if(e.key==='Home')goOverview();if(e.key==='Escape')document.querySelector('#infoPanel').classList.remove('open')});
